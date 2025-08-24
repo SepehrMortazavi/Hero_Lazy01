@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+  <title>Hero Lazy — v3 (Voice Agent)</title>
+  <meta name="theme-color" content="#0f172a"/>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="Hero Lazy" class="logo">
+      <div>
+        <h1>Hero Lazy</h1>
+        <p class="subtitle">دو تا ستون در روز = برد! — v3 با دستیار صوتی</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="installBtn" class="btn ghost" hidden>نصب روی گوشی</button>
+      <button id="notifyBtn" class="btn">فعال‌سازی نوتیف</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="date-row">
+        <span id="today"></span>
+        <span id="progress" class="pill">0 / 0</span>
+      </div>
+      <ul class="tasks" id="taskList"></ul>
+      <div class="controls">
+        <button id="regenBtn" class="btn small">تولید تسک‌های امروز</button>
+        <button id="resetDay" class="btn small ghost">ریست امروز</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>دستیار صوتی</h2>
+      <p class="muted">مثال‌ها: «دوشنبه ساعت ۱۰ یه قرار دکتر ثبت کن» — «فردا ۸ صبح قرص یادم بنداز» — «۱۵ دقیقه HIIT اضافه کن»</p>
+      <div class="voice">
+        <button id="micBtn" class="mic">🎙️ شروع ضبط</button>
+        <div id="voiceText" class="vt"></div>
+      </div>
+      <div id="agentResult" class="agent"></div>
+    </section>
+
+    <section class="card">
+      <h2>تنظیمات</h2>
+      <div class="settings">
+        <label class="sw">
+          <input type="checkbox" id="shuffleToggle">
+          <span>شافل روزانه</span>
+        </label>
+        <label class="sw">
+          <input type="radio" name="mode" value="weekly" id="modeWeekly">
+          <span>روزهای هفته</span>
+        </label>
+        <label class="sw">
+          <input type="radio" name="mode" value="random" id="modeRandom">
+          <span>تصادفی</span>
+        </label>
+        <label class="sw">
+          <span>تعداد تسک هر دسته</span>
+          <select id="countPerCat">
+            <option value="1">۱</option>
+            <option value="2">۲</option>
+            <option value="3">۳</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>افزودن تسک</h2>
+      <div class="add-form">
+        <input id="taskTitle" class="input" placeholder="عنوان تسک">
+        <input id="taskDesc" class="input" placeholder="توضیح اختیاری">
+        <div class="row">
+          <select id="taskCat" class="input">
+            <option value="">دسته (خودکار)</option>
+            <option value="body">بدن 🏋️</option>
+            <option value="mind">ذهن 🧘</option>
+            <option value="future">آینده 💼</option>
+            <option value="supp">مکمل 💊</option>
+          </select>
+          <button id="autoCat" class="btn ghost small">تشخیص دسته</button>
+          <button id="addTask" class="btn small">افزودن به مخزن</button>
+        </div>
+        <p class="muted">تسک‌ها وارد مخزن می‌شوند و در تولید امروز/هفتگی استفاده می‌شوند.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>آرشیو هفته اخیر</h2>
+      <div id="archive" class="archive"></div>
+    </section>
+
+    <section class="card">
+      <h2>مخزن تسک‌ها</h2>
+      <div id="pools" class="pools"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Hero Lazy — Voice Agent Beta</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
