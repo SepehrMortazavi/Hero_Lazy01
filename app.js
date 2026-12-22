@@ -17,7 +17,9 @@ const DEFAULT_POOLS = {
   supp:[{title:'امگا۳', desc:'با وعده چرب'},{title:'برابرین ۵۰۰mg', desc:'۳۰ دقیقه قبل غذا'}]
 };
 const $ = s => document.querySelector(s);
-function ymd(d){ return d.toISOString().slice(0,10); }
+// Local calendar day. toISOString would give the previous day shortly after midnight.
+function ymd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>`&#${c.charCodeAt(0)};`); }
 function fmtDateFa(d){ return new Intl.DateTimeFormat('fa-IR',{dateStyle:'full'}).format(d); }
 function pickRandom(arr,n){ const c=[...arr]; const out=[]; while(out.length<Math.min(n,c.length)){ out.push(c.splice(Math.floor(Math.random()*c.length),1)[0]); } return out; }
 
@@ -52,7 +54,7 @@ function render(){
     const li = document.createElement('li'); li.className='task';
     const checked = dayData.done[t.id] ? 'checked':'';
     li.innerHTML = `<input type="checkbox" id="cb-${t.id}" class="checkbox" ${checked}>
-      <div class="label"><div class="title">${CATS[t.cat]||'سایر'} — ${t.title}</div>${t.desc?`<div class="desc">${t.desc}</div>`:''}</div>`;
+      <div class="label"><div class="title">${CATS[t.cat]||'سایر'} — ${escapeHtml(t.title)}</div>${t.desc?`<div class="desc">${escapeHtml(t.desc)}</div>`:''}</div>`;
     ul.appendChild(li);
     li.querySelector('input').addEventListener('change',(e)=>{ dayData.done[t.id]=e.target.checked; saveDay(); updateProgress(); });
   });
@@ -165,24 +167,38 @@ function stopVoice(){ if(rec && listening){ rec.stop(); } }
 $('#micBtn').addEventListener('click', ()=>{ listening ? stopVoice() : startVoice(); });
 
 // intent parsing: very lightweight date/time parser for fa-IR & keywords
+// Persian and Arabic digits become Latin digits, the zero width non joiner is removed,
+// and the names of the weekdays are written as one word.
+function normalizeText(text){
+  return text.toLowerCase()
+    .replace(/[۰-۹]/g, c=>String(c.charCodeAt(0)-0x06F0))
+    .replace(/[٠-٩]/g, c=>String(c.charCodeAt(0)-0x0660))
+    .replace(/\u200c/g, '')
+    .replace(/(یک|دو|سه|چهار|پنج)\s+شنبه/g, '$1شنبه');
+}
 function parseIntent(text){
-  const t = text.toLowerCase();
+  const t = normalizeText(text);
   // intents: reminder (یادم بنداز/قرار/جلسه/meeting), add task (اضافه کن/ثبت کن)
   const isReminder = /یاد(?:م)? بنداز|قرار|جلسه|meeting|remind|alarm/.test(t);
   const isAdd = /اضافه کن|ثبت کن|بیار|add/.test(t) || !isReminder;
 
-  // extract time (hh:mm or hh)
-  let time=null; const tm = t.match(/(?:ساعت|at)\s*(\d{1,2})(?::(\d{2}))?/);
-  if(tm){ const hh=parseInt(tm[1]); const mm= tm[2]?parseInt(tm[2]):0; if(hh>=0&&hh<=23&&mm>=0&&mm<60) time={h:hh,m:mm}; }
-  if(!time){ const hm = t.match(/(\d{1,2})\s*(?:صبح|am|pm|عصر|شب)/); if(hm){ let hh=parseInt(hm[1]); const part = hm[2]; if(/pm|عصر|شب/.test(part) && hh<12) hh+=12; if(/صبح|am/.test(part) && hh===12) hh=0; time={h:hh,m:0}; } }
+  // extract time: after the word for hour, or before a part of the day
+  let time=null;
+  const tm = t.match(/(?:ساعت|at)\s*(\d{1,2})(?::(\d{2}))?\s*(صبح|am|pm|عصر|شب)?/) || t.match(/(\d{1,2})(?::(\d{2}))?\s*(صبح|am|pm|عصر|شب)/);
+  if(tm){
+    let hh=parseInt(tm[1]); const mm=parseInt(tm[2]||'0'); const part=tm[3]||'';
+    if(/pm|عصر|شب/.test(part) && hh<12) hh+=12;
+    if(/صبح|am/.test(part) && hh===12) hh=0;
+    if(hh<=23 && mm<60) time={h:hh,m:mm};
+  }
 
   // extract day/date: today/tomorrow or weekday
   let date=new Date();
   if(/فردا|tomorrow/.test(t)){ date.setDate(date.getDate()+1); }
-  const wd = ['یکشنبه','دوشنبه','سه\u200cشنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+  const wd = ['یکشنبه','دوشنبه','سهشنبه','چهارشنبه','پنجشنبه','جمعه','شنبه']; // same order as getDay
   for(let i=0;i<wd.length;i++){ if(t.includes(wd[i])){ // advance to next that weekday
       const now = new Date(); let d = new Date(now);
-      while(d.getDay() !== ((i+6)%7)) d.setDate(d.getDate()+1); // map Persian to JS getDay
+      while(d.getDay() !== i) d.setDate(d.getDate()+1);
       date = d; break;
   }}
   const dm = t.match(/(\d{1,2})\s*(?:\/|-|\.)\s*(\d{1,2})/); // dd/mm
